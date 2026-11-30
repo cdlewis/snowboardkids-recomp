@@ -29,6 +29,10 @@ cp .github/linux/SnowboardKidsRecompiled.desktop AppDir/
 "./linuxdeploy-$LINUX_DEPLOY_ARCH.AppImage" --appimage-extract
 mv squashfs-root/ deploy
 ./deploy/AppRun --appdir=AppDir/ -d AppDir/SnowboardKidsRecompiled.desktop -i AppDir/SnowboardKidsRecompiled.png -e AppDir/usr/bin/SnowboardKidsRecompiled --plugin gtk
+# The GTK plugin's pixbuf cache uses bare module names. dlopen does not
+# search the loaders directory, so SVG icon themes can abort the file chooser.
+cp .github/linux/pixbuf-loader-path.sh AppDir/apprun-hooks/
+sed -i '/^source .*linuxdeploy-plugin-gtk.sh/a source "$this_dir"/apprun-hooks/pixbuf-loader-path.sh' AppDir/AppRun
 sed -i 's/exec/#exec/g' AppDir/AppRun
 echo 'if [ -f "portable.txt" ]; then' >> AppDir/AppRun
 echo '    APP_FOLDER_PATH=$PWD' >> AppDir/AppRun
