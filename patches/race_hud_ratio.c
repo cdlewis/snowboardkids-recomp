@@ -18,7 +18,6 @@ int _Sprintf(char *buffer, const char *fmt, ...);
 
 extern Gfx *gRegionAllocPtr;
 
-extern const char gRaceHudSinglePlayerScoreFormat[];
 extern s16 gRaceHudCoinSpinnerFrame;
 extern s16 gRaceHudMode;
 extern s16 gRaceLapCount;
@@ -56,7 +55,7 @@ RECOMP_PATCH void drawSinglePlayerRaceHud(void *arg0) {
     s32 var_s1;
     char buffer[0x20];
 
-    _Sprintf(buffer, gRaceHudSinglePlayerScoreFormat, gRacePlayers[0].state.score);
+    _Sprintf(buffer, "%5ld", gRacePlayers[0].state.score);
     if (gRacePlayers[0].state.score < 100) {
         palette = 0x10;
     } else {

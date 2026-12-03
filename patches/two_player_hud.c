@@ -11,7 +11,6 @@
 #define RACE_HUD_POPUP_FONT_HANDLE (gAssetHandles[0x1F])
 
 extern u8 gCurrentViewportIndex;
-extern const char gRaceHudTwoPlayerScoreFormat[];
 extern s16 gRaceHudCoinSpinnerFrame;
 extern s16 gRaceLapCount;
 extern Gfx *gRegionAllocPtr;
@@ -65,7 +64,7 @@ RECOMP_PATCH void drawTwoPlayerRaceHud(void *arg0) {
     }
 
     // @recomp Use the game formatter wrapper because patch calls to sprintf do not resolve.
-    _Sprintf(buffer, gRaceHudTwoPlayerScoreFormat, gRacePlayers[gCurrentViewportIndex].state.score);
+    _Sprintf(buffer, "%5ld", gRacePlayers[gCurrentViewportIndex].state.score);
     // @recomp Keep the five score digits immediately left of the coin at the vertical right inset.
     x = vertical ? 16 : 0x50;
     ptr = buffer;

@@ -14,7 +14,6 @@ extern Gfx *gRegionAllocPtr;
 extern u8 gCurrentViewportIndex;
 extern s16 gRaceHudCoinSpinnerFrame;
 extern s16 gRaceLapCount;
-extern const char gRaceHudMultiplayerScoreFormat[];
 
 void anchorGridHudGroup(s32 side) {
     ViewportState *viewport = &gViewportStates[gCurrentViewportIndex];
@@ -79,7 +78,7 @@ RECOMP_PATCH void drawMultiplayerScoreAndLapCounter(void *arg0) {
     char buffer[0x20];
 
     anchorGridHudGroup(1);
-    _Sprintf(buffer, gRaceHudMultiplayerScoreFormat, gRacePlayers[gCurrentViewportIndex].state.score);
+    _Sprintf(buffer, "%5ld", gRacePlayers[gCurrentViewportIndex].state.score);
     if (gRacePlayers[gCurrentViewportIndex].state.score < 0x64) {
         palette = 1;
     } else {
