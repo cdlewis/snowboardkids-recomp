@@ -1,5 +1,6 @@
 #include "sk1_launcher.h"
 #include "game_regions.h"
+#include "zelda_config.h"
 #include "settings_assets.h"
 
 #include <filesystem>
@@ -180,6 +181,7 @@ bool settings_ready = false;
 std::string settings_error;
 std::u8string settings_game_id;
 bool initial_focus_pending = false;
+bool startup_pending = true;
 std::u8string game_id;
 std::string mod_game_id;
 
@@ -462,18 +464,27 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 }
 
 void on_launcher_update(recompui::LauncherMenu*) {
+    if (startup_pending) {
+        startup_pending = false;
+        // The first launcher update runs after runtime initialization and before
+        // rendering. Hide its document here so no launcher frame is presented.
+        if (auto requested = sk1::take_restart_game()) {
+            for (size_t index = 0; index < games.size(); ++index) {
+                if (games[index].game_id == *requested && recomp::is_rom_valid(games[index].game_id)) {
+                    select_game(index);
+                    start_or_select_rom();
+                    return;
+                }
+            }
+        }
+        if (rom_valid && settings_ready && zelda64::get_skip_launcher_enabled()) {
+            start_or_select_rom();
+            return;
+        }
+    }
     if (initial_focus_pending && start_option != nullptr) {
         start_option->focus();
         initial_focus_pending = false;
-    }
-    if (auto requested = sk1::take_restart_game()) {
-        for (size_t index = 0; index < games.size(); ++index) {
-            if (games[index].game_id == *requested && recomp::is_rom_valid(games[index].game_id)) {
-                select_game(index);
-                start_or_select_rom();
-                break;
-            }
-        }
     }
 }
 

@@ -13,6 +13,7 @@
 namespace {
 constexpr const char* invert_y_axis_mode_option = "invert_y_axis_mode";
 constexpr const char* analog_camera_invert_mode_option = "analog_camera_invert_mode";
+constexpr const char* skip_launcher_option = "skip_launcher";
 constexpr const char* two_player_split_screen_direction_option = "two_player_split_screen_direction";
 
 enum class TwoPlayerSplitScreenDirection : uint32_t {
@@ -140,6 +141,21 @@ void zelda64::init_config() {
         TwoPlayerSplitScreenDirection::Vertical
     );
 
+    general_config.add_enum_option(
+        skip_launcher_option,
+        "Skip Launcher",
+        "Starts the selected game automatically when the application opens. You can turn this off in the in-game settings.",
+        {{0, "Off"}, {1, "On"}},
+        0
+    );
+    // Persist this startup preference even when quitting directly from settings.
+    general_config.add_option_change_callback(skip_launcher_option,
+        [](auto, auto, recomp::config::OptionChangeContext context) {
+            if (context == recomp::config::OptionChangeContext::Permanent) {
+                recompui::config::get_general_config().save_config();
+            }
+        });
+
     auto& graphics_config = recompui::config::create_graphics_tab();
     // Swap the two inherently hidden options before loading settings so the visible options keep their order.
     // Neither option has index-based callbacks or dependencies; update their ID lookup entries after the swap.
@@ -163,6 +179,10 @@ void zelda64::init_config() {
     recompui::config::create_mods_tab();
 
     recompui::config::finalize();
+}
+
+bool zelda64::get_skip_launcher_enabled() {
+    return get_general_enum_or_default(skip_launcher_option, 0U) == 1;
 }
 
 bool zelda64::get_debug_mode_enabled() {

@@ -11,6 +11,7 @@ namespace zelda64 {
 
     void init_config();
     
+    bool get_skip_launcher_enabled();
     bool get_debug_mode_enabled();
     void set_debug_mode_enabled(bool enabled);
     bool get_vertical_2p_split_screen_enabled();
