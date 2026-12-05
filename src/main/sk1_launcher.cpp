@@ -1,7 +1,9 @@
 #include "sk1_launcher.h"
 #include "game_regions.h"
+#include "settings_assets.h"
 
 #include <filesystem>
+#include <cstdio>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -28,6 +30,10 @@ namespace {
 class Sk1LauncherOption;
 Sk1LauncherOption* start_option = nullptr;
 Sk1LauncherOption* change_rom_option = nullptr;
+Sk1LauncherOption* controls_option = nullptr;
+Sk1LauncherOption* settings_option = nullptr;
+Sk1LauncherOption* mods_option = nullptr;
+Sk1LauncherOption* retry_settings_option = nullptr;
 
 class Sk1LauncherOption : public recompui::Element {
   public:
@@ -170,12 +176,34 @@ class Sk1LauncherOption : public recompui::Element {
 };
 
 bool rom_valid = false;
+bool settings_ready = false;
+std::string settings_error;
+std::u8string settings_game_id;
 bool initial_focus_pending = false;
 std::u8string game_id;
 std::string mod_game_id;
 
 std::vector<recomp::GameEntry> games;
 size_t selected_game = 0;
+
+void update_settings_options() {
+    for (auto* option : {controls_option,settings_option,mods_option})
+        if (option) option->set_enabled(settings_ready);
+    if (retry_settings_option)
+        retry_settings_option->set_display(rom_valid && !settings_ready ? recompui::Display::Flex : recompui::Display::None);
+}
+
+void prepare_selected_settings() {
+    if (settings_ready && settings_game_id == game_id) return;
+    settings_ready = false;
+    recompui::config::set_available(false);
+    if (rom_valid) {
+        settings_ready = sk1::prepare_settings_assets(games[selected_game],settings_error);
+        if (settings_ready) settings_game_id = game_id;
+        else std::fprintf(stderr,"Native settings assets: %s\n",settings_error.c_str());
+    }
+    update_settings_options();
+}
 
 void select_game(size_t index) {
     selected_game = index;
@@ -191,6 +219,7 @@ void select_game(size_t index) {
     if (change_rom_option != nullptr) {
         change_rom_option->set_display(rom_valid ? recompui::Display::Flex : recompui::Display::None);
     }
+    prepare_selected_settings();
 }
 
 constexpr const char* launcher_background_src = "?/sk1_launcher/background";
@@ -242,6 +271,7 @@ void queue_launcher_png_assets() {
 }
 
 void open_config_tab(std::string_view tab_id) {
+    if (!settings_ready) return;
     recompui::update_game_mod_id(mod_game_id);
     recompui::config::set_tab(std::string{ tab_id });
     recompui::config::open();
@@ -320,6 +350,7 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 
     start_option = nullptr;
     change_rom_option = nullptr;
+    controls_option = settings_option = mods_option = retry_settings_option = nullptr;
     // Stored ROMs have been validated by the runtime by the time the launcher opens.
     std::ifstream preference{recomp::get_config_path() / "game_region.txt"};
     std::string saved_id;
@@ -416,13 +447,18 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     context.set_autofocus_element(start_option);
     initial_focus_pending = true;
 
-    context.create_element<Sk1LauncherOption>(
+    controls_option = context.create_element<Sk1LauncherOption>(
         menu_container, "Controls", []() { open_config_tab(recompui::config::controls::id); }, false);
-    context.create_element<Sk1LauncherOption>(
+    settings_option = context.create_element<Sk1LauncherOption>(
         menu_container, "Settings", []() { open_config_tab(recompui::config::general::id); }, false);
-    context.create_element<Sk1LauncherOption>(
+    mods_option = context.create_element<Sk1LauncherOption>(
         menu_container, "Mods", []() { open_config_tab(recompui::config::mods::id); }, false);
+    retry_settings_option = context.create_element<Sk1LauncherOption>(menu_container,"Retry settings",[]() {
+        prepare_selected_settings();
+        if (!settings_ready) recompui::message_box("Settings could not be prepared. Try selecting your ROM again.");
+    },false);
     context.create_element<Sk1LauncherOption>(menu_container, "Exit", []() { ultramodern::quit(); }, false);
+    update_settings_options();
 }
 
 void on_launcher_update(recompui::LauncherMenu*) {
