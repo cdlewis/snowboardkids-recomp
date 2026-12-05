@@ -197,6 +197,8 @@ endif()
 set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp
     ${CMAKE_SOURCE_DIR}/src/main/sk1_launcher.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/rom_font.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/rom_ui_assets.cpp
     ${CMAKE_SOURCE_DIR}/src/main/game_regions.cpp
     ${SNOWBOARDKIDS_THEME_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/main/support.cpp
