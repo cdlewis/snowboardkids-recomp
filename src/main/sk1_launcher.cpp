@@ -3,12 +3,16 @@
 #include "zelda_config.h"
 #include "settings_assets.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <cstdio>
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <optional>
+#include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "recompui/recompui.h"
@@ -16,6 +20,7 @@
 #include "base/ui_launcher.h"
 #include "core/ui_context.h"
 #include "elements/ui_element.h"
+#include "elements/ui_document.h"
 #include "elements/ui_image.h"
 #include "elements/ui_label.h"
 #include "elements/ui_svg.h"
@@ -30,7 +35,6 @@ namespace {
 
 class Sk1LauncherOption;
 Sk1LauncherOption* start_option = nullptr;
-Sk1LauncherOption* change_rom_option = nullptr;
 Sk1LauncherOption* controls_option = nullptr;
 Sk1LauncherOption* settings_option = nullptr;
 Sk1LauncherOption* mods_option = nullptr;
@@ -179,7 +183,13 @@ class Sk1LauncherOption : public recompui::Element {
 bool rom_valid = false;
 bool settings_ready = false;
 std::string settings_error;
-std::u8string settings_game_id;
+std::function<void()> pending_region_action;
+std::mutex region_action_mutex;
+
+void queue_region_action(std::function<void()> action) {
+    std::lock_guard lock{region_action_mutex};
+    pending_region_action = std::move(action);
+}
 bool initial_focus_pending = false;
 bool startup_pending = true;
 std::u8string game_id;
@@ -187,6 +197,46 @@ std::string mod_game_id;
 
 std::vector<recomp::GameEntry> games;
 size_t selected_game = 0;
+bool syncing_region_setting = false;
+bool region_updates_installed = false;
+constexpr const char* region_setting_id = "game_region";
+
+void sync_region_setting() {
+    auto& config = recompui::config::get_general_config();
+    syncing_region_setting = true;
+    config.update_option_value(region_setting_id, uint32_t(game_id == u8"snowboardkids.n64.jp"));
+    syncing_region_setting = false;
+}
+
+void process_region_action() {
+    std::function<void()> action;
+    {
+        std::lock_guard lock{region_action_mutex};
+        action = std::exchange(pending_region_action, {});
+    }
+    if (!action) return;
+    auto previous = recompui::try_close_current_context();
+    auto launcher = recompui::get_launcher_context_id();
+    launcher.open();
+    action();
+    launcher.close();
+    if (previous != recompui::ContextId::null()) previous.open();
+}
+
+// The settings context also processes picker results while a game is running.
+class RegionUpdates : public recompui::Element {
+public:
+    RegionUpdates(recompui::ResourceId id, recompui::Element* parent)
+        : Element(id, parent, recompui::Events(recompui::EventType::Update)) {
+        set_display(recompui::Display::None);
+        queue_update();
+    }
+protected:
+    void process_event(const recompui::Event&) override {
+        process_region_action();
+        queue_update();
+    }
+};
 
 void update_settings_options() {
     for (auto* option : {controls_option,settings_option,mods_option})
@@ -195,15 +245,27 @@ void update_settings_options() {
         retry_settings_option->set_display(rom_valid && !settings_ready ? recompui::Display::Flex : recompui::Display::None);
 }
 
+void install_region_updates() {
+    if (!settings_ready || region_updates_installed) return;
+    auto context = recompui::config::get_config_context_id();
+    if (context == recompui::ContextId::null()) return;
+    auto previous = recompui::try_close_current_context();
+    context.open();
+    context.create_element<RegionUpdates>(context.get_root_element());
+    context.close();
+    if (previous != recompui::ContextId::null()) previous.open();
+    region_updates_installed = true;
+}
+
 void prepare_selected_settings() {
-    if (settings_ready && settings_game_id == game_id) return;
+    if (settings_ready) return;
     settings_ready = false;
     recompui::config::set_available(false);
     if (rom_valid) {
-        settings_ready = sk1::prepare_settings_assets(games[selected_game],settings_error);
-        if (settings_ready) settings_game_id = game_id;
-        else std::fprintf(stderr,"Native settings assets: %s\n",settings_error.c_str());
+        settings_ready = sk1::prepare_settings_assets(games[selected_game], games, settings_error);
+        if (!settings_ready) std::fprintf(stderr,"Native settings assets: %s\n",settings_error.c_str());
     }
+    install_region_updates();
     update_settings_options();
 }
 
@@ -212,14 +274,15 @@ void select_game(size_t index) {
     game_id = games[index].game_id;
     mod_game_id = games[index].mod_game_id;
     rom_valid = recomp::is_rom_valid(game_id);
-    recompui::update_game_mod_id(mod_game_id);
-    std::ofstream preference{recomp::get_config_path() / "game_region.txt"};
-    preference << reinterpret_cast<const char*>(game_id.c_str());
+    if (!ultramodern::is_game_started()) recompui::update_game_mod_id(mod_game_id);
+    sync_region_setting();
+    recompui::config::get_general_config().save_config();
+    if (rom_valid) {
+        std::ofstream preference{recomp::get_config_path() / "game_region.txt"};
+        preference << reinterpret_cast<const char*>(game_id.c_str());
+    }
     if (start_option != nullptr) {
         start_option->set_title(rom_valid ? "Start game" : "Select ROM");
-    }
-    if (change_rom_option != nullptr) {
-        change_rom_option->set_display(rom_valid ? recompui::Display::Flex : recompui::Display::None);
     }
     prepare_selected_settings();
 }
@@ -279,59 +342,82 @@ void open_config_tab(std::string_view tab_id) {
     recompui::config::open();
 }
 
-void choose_rom() {
-    recompui::file::open_file_dialog([](bool success, const std::filesystem::path& path) {
-        if (!success) {
-            return;
-        }
+void choose_rom(std::optional<size_t> requested_region = std::nullopt) {
+    recompui::file::open_file_dialog([requested_region](bool success, const std::filesystem::path& path) {
+        // Apply picker results during the next UI update, after the native dialog returns.
+        queue_region_action([success, path, requested_region]() {
+            if (!success) return;
 
-        std::u8string detected_id;
-        recomp::RomValidationError rom_error = sk1::import_rom(path, games, detected_id);
-        if (rom_error == recomp::RomValidationError::Good) {
-            for (size_t index = 0; index < games.size(); ++index) {
-                if (games[index].game_id == detected_id) {
-                    recompui::ContextId context = recompui::get_launcher_context_id();
-                    bool opened = context.open_if_not_already();
-                    select_game(index);
-                    if (opened) context.close();
-                    break;
-                }
-            }
-        }
-        switch (rom_error) {
-            case recomp::RomValidationError::Good:
-                rom_valid = true;
-                if (start_option != nullptr) {
-                    recompui::ContextId ui_context = recompui::get_launcher_context_id();
-                    bool opened = ui_context.open_if_not_already();
-                    start_option->set_title("Start game");
-                    if (opened) {
-                        ui_context.close();
+            std::u8string detected_id;
+            recomp::RomValidationError rom_error = sk1::import_rom(path, requested_region ? std::span<const recomp::GameEntry>{&games[*requested_region], 1} : games, detected_id);
+            if (rom_error == recomp::RomValidationError::Good) {
+                for (size_t index = 0; index < games.size(); ++index) {
+                    if (games[index].game_id == detected_id) {
+                        select_game(index);
+                        break;
                     }
                 }
-                break;
-            case recomp::RomValidationError::FailedToOpen:
-                recompui::message_box("Failed to open ROM file.");
-                break;
-            case recomp::RomValidationError::NotARom:
-                recompui::message_box("This file is not a valid Nintendo 64 ROM. Select an extracted "
-                                      ".z64, .n64, or .v64 file.");
-                break;
-            case recomp::RomValidationError::IncorrectRom:
-                recompui::message_box("This ROM is not the correct game.");
-                break;
-            case recomp::RomValidationError::NotYet:
-                recompui::message_box("This game isn't supported yet.");
-                break;
-            case recomp::RomValidationError::IncorrectVersion:
-                recompui::message_box("This ROM is the correct game, but the wrong version.\n"
-                                      "This project supports the original USA and Japan N64 releases.");
-                break;
-            case recomp::RomValidationError::OtherError:
-                recompui::message_box("An unknown error has occurred.");
-                break;
-        }
+            }
+            std::string message;
+            switch (rom_error) {
+                case recomp::RomValidationError::Good:
+                    return;
+                case recomp::RomValidationError::FailedToOpen:
+                    message = "Failed to open ROM file.";
+                    break;
+                case recomp::RomValidationError::NotARom:
+                    message = "This file is not a valid Nintendo 64 ROM. Select an extracted .z64, .n64, or .v64 file.";
+                    break;
+                case recomp::RomValidationError::IncorrectRom:
+                    message = "This ROM is not the correct game.";
+                    break;
+                case recomp::RomValidationError::NotYet:
+                    message = "This game isn't supported yet.";
+                    break;
+                case recomp::RomValidationError::IncorrectVersion:
+                    message = "This ROM is the correct game, but the wrong version. "
+                              "This project supports the original USA and Japan N64 releases.";
+                    break;
+                case recomp::RomValidationError::OtherError:
+                    message = "An unknown error has occurred.";
+                    break;
+            }
+            if (requested_region) {
+                if (rom_error == recomp::RomValidationError::IncorrectRom ||
+                    rom_error == recomp::RomValidationError::IncorrectVersion) {
+                    message = "Select the original Snowboard Kids " +
+                        std::string(games[*requested_region].game_id == u8"snowboardkids.n64.jp" ?
+                            "NTSC-J (Japan)" : "NTSC-U (USA)") + " ROM.";
+                }
+                recompui::open_info_prompt("ROM Not Added", message, "OK", []() {});
+            } else {
+                recompui::message_box(message.c_str());
+            }
+        });
     });
+}
+
+std::string region_name(size_t index) {
+    return games[index].game_id == u8"snowboardkids.n64.jp" ? "NTSC-J" : "NTSC-U";
+}
+
+void request_region(uint32_t region) {
+    const auto requested_id = region == 1 ? u8"snowboardkids.n64.jp" : u8"snowboardkids.n64.us";
+    for (size_t index = 0; index < games.size(); ++index) {
+        if (games[index].game_id != requested_id) continue;
+        queue_region_action([index]() {
+            if (recomp::is_rom_valid(games[index].game_id)) {
+                select_game(index);
+                return;
+            }
+            recompui::open_choice_prompt("ROM Required",
+                "Add a Snowboard Kids " + region_name(index) + " ROM to select this region.",
+                "Select ROM", "Cancel", [index]() {
+                    queue_region_action([index]() { choose_rom(index); });
+                }, []() {});
+        });
+        return;
+    }
 }
 
 void start_or_select_rom() {
@@ -351,7 +437,6 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     using namespace recompui;
 
     start_option = nullptr;
-    change_rom_option = nullptr;
     controls_option = settings_option = mods_option = retry_settings_option = nullptr;
     // Stored ROMs have been validated by the runtime by the time the launcher opens.
     std::ifstream preference{recomp::get_config_path() / "game_region.txt"};
@@ -444,8 +529,6 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 
     start_option = context.create_element<Sk1LauncherOption>(menu_container, rom_valid ? "Start game" : "Select ROM",
                                                              start_or_select_rom, true);
-    change_rom_option = context.create_element<Sk1LauncherOption>(menu_container, "Change ROM", choose_rom, false);
-    change_rom_option->set_display(rom_valid ? Display::Flex : Display::None);
     context.set_autofocus_element(start_option);
     initial_focus_pending = true;
 
@@ -464,6 +547,8 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 }
 
 void on_launcher_update(recompui::LauncherMenu*) {
+    install_region_updates();
+    process_region_action();
     if (startup_pending) {
         startup_pending = false;
         // The first launcher update runs after runtime initialization and before
@@ -491,6 +576,24 @@ void on_launcher_update(recompui::LauncherMenu*) {
 } // namespace
 
 namespace sk1::launcher {
+
+void add_region_setting(recomp::config::Config& config) {
+    config.add_enum_option(region_setting_id, "Game Region",
+        "Selects which version starts when you launch the game. Changes apply to your next game launch.",
+        {{0, "NTSC-U"}, {1, "NTSC-J"}}, 0);
+    // Put the application-owned choice first, before registering index-based callbacks.
+    auto& schema = const_cast<recomp::config::ConfigSchema&>(config.get_config_schema());
+    std::rotate(schema.options.begin(), schema.options.end() - 1, schema.options.end());
+    for (size_t i = 0; i < schema.options.size(); ++i) schema.options_by_id[schema.options[i].id] = i;
+    config.add_option_change_callback(region_setting_id,
+        [](auto value, auto, recomp::config::OptionChangeContext context) {
+            if (syncing_region_setting || context != recomp::config::OptionChangeContext::Permanent) return;
+            const auto requested = std::get<uint32_t>(value);
+            // Keep the current selection until the requested ROM is available.
+            sync_region_setting();
+            request_region(requested);
+        });
+}
 
 void register_callbacks(std::span<const recomp::GameEntry> supported) {
     games.assign(supported.begin(), supported.end());

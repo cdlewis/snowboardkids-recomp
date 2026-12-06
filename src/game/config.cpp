@@ -1,4 +1,5 @@
 #include "zelda_config.h"
+#include "../main/sk1_launcher.h"
 #include "zelda_sound.h"
 
 #include "recompinput/input_mapping.h"
@@ -133,6 +134,7 @@ void zelda64::init_config() {
     general_options.has_mouse_sensitivity = false;
 
     auto& general_config = recompui::config::create_general_tab(general_options);
+    sk1::launcher::add_region_setting(general_config);
     general_config.add_enum_option(
         two_player_split_screen_direction_option,
         "2-Player Split-Screen Direction",

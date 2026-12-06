@@ -178,6 +178,38 @@ PreparedAssets prepare_assets(const recomp::GameEntry& game, bool use_cache = tr
     }
     return result;
 }
+// Asset ownership is independent of the selected launch region. Migrate existing
+// caches by choosing the oldest valid bundle if no source has been saved yet.
+const recomp::GameEntry& asset_source(const recomp::GameEntry& selected,
+                                     std::span<const recomp::GameEntry> supported) {
+    std::ifstream preference{recomp::get_config_path() / "ui-assets" / "region.txt"};
+    std::string saved_id;
+    preference >> saved_id;
+    const recomp::GameEntry* saved_source = nullptr;
+    for (const auto& game : supported) {
+        if (saved_id != reinterpret_cast<const char*>(game.game_id.c_str())) continue;
+        try { read_cache(game); return game; } catch (const std::exception&) {}
+        saved_source = &game;
+    }
+    const recomp::GameEntry* oldest = nullptr;
+    fs::file_time_type oldest_time = fs::file_time_type::max();
+    for (const auto& game : supported) {
+        try {
+            const auto modified = fs::last_write_time(cache_folder(game) / "manifest.json");
+            if (modified < oldest_time) {
+                read_cache(game);
+                oldest = &game;
+                oldest_time = modified;
+            }
+        } catch (const std::exception&) {}
+    }
+    if (oldest) return *oldest;
+    if (saved_source) {
+        auto id = saved_source->game_id;
+        if (recomp::is_rom_valid(id)) return *saved_source;
+    }
+    return selected;
+}
 // Keep different ROM font contents distinct in RmlUi's first-face lookup.
 std::string font_prefix(const PreparedAssets& assets) {
     uint64_t hash = 0;
@@ -195,9 +227,11 @@ bool load_fonts(PreparedAssets& assets, const std::string& prefix) {
 }
 } // namespace
 
-bool sk1::prepare_settings_assets(const recomp::GameEntry& game, std::string& error) {
+bool sk1::prepare_settings_assets(const recomp::GameEntry& selected, std::span<const recomp::GameEntry> supported,
+                                  std::string& error) {
     recompui::config::set_available(false);
     try {
+        const auto& game = asset_source(selected, supported);
         auto bundle = prepare_assets(game);
         auto prefix = font_prefix(bundle);
         if (!load_fonts(bundle, prefix)) {
@@ -249,6 +283,11 @@ bool sk1::prepare_settings_assets(const recomp::GameEntry& game, std::string& er
         }
         snowboardkids::theme::activate_rom_assets(background_source, background_color, player_colors, prefix);
         recompui::config::set_available(true);
+        // Cache failures must not prevent use of the complete in-memory assets.
+        std::error_code ec;
+        fs::create_directories(recomp::get_config_path() / "ui-assets", ec);
+        std::ofstream preference{recomp::get_config_path() / "ui-assets" / "region.txt"};
+        preference << reinterpret_cast<const char*>(game.game_id.c_str());
         error.clear();
         return true;
     } catch (const std::exception& e) {
