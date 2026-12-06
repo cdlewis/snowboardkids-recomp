@@ -36,6 +36,8 @@ namespace zelda64 {
 // automatically resize the underlying CAMetalLayer when the window size changes.
 static void MySwizzleSDLMetalView(void) {
     Class cls = objc_getClass("SDL_cocoametalview");
+    // SDL2-compat exposes SDL3's Cocoa classes.
+    if (!cls) cls = objc_getClass("SDL3_cocoametalview");
     if (!cls) {
         // Probably means SDL is using a different name, or the symbol is still hidden.
         return;
