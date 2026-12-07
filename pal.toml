@@ -15,6 +15,15 @@ stubs = [
 # osInvalDCache/osInvalICache, so they must not be repeated here.)
 ignored = [
     "gspF3DLX_fifoTextStart",
+    # Local helpers of libultra services already replaced by the runtime.
+    "__osPackReadData_000A167C",
+    "_MakeMotorData_000A1C00",
+    "__osPfsGetNextPage_000A2730",
+    "viMgrMain_000A5298",
+    "__osPackRamWriteData_000A80A4",
+    "__osPackRamReadData_000A843C",
+    "__osLeoAbnormalResume_000AF934",
+    "__osLeoResume_000AFA1C",
 ]
 
 # The decompilation names the game's entry function "main", which C reserves.

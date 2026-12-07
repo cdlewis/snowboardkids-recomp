@@ -17,6 +17,15 @@ stubs = [
 ignored = [
     "aspMainTextStart",
     "gspF3DLX_fifoTextStart",
+    # Local helpers of libultra services already replaced by the runtime.
+    "__osPackReadData_000A183C",
+    "_MakeMotorData_000A1DC0",
+    "__osPfsGetNextPage_000A28F0",
+    "viMgrMain_000A5328",
+    "__osPackRamWriteData_000A80D4",
+    "__osPackRamReadData_000A846C",
+    "__osLeoAbnormalResume_000AF964",
+    "__osLeoResume_000AFA4C",
 ]
 
 # The decompilation names the game's entry function "main", which C reserves.
