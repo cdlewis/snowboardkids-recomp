@@ -402,21 +402,25 @@ std::string region_name(size_t index) {
     return games[index].game_id == u8"snowboardkids.n64.pal" ? "PAL" : games[index].game_id == u8"snowboardkids.n64.jp" ? "NTSC-J" : "NTSC-U";
 }
 
+void select_or_request_region(size_t index) {
+    queue_region_action([index]() {
+        if (recomp::is_rom_valid(games[index].game_id)) {
+            select_game(index);
+            return;
+        }
+        recompui::open_choice_prompt("ROM Required",
+            "Add a Snowboard Kids " + region_name(index) + " ROM to select this region.",
+            "Select ROM", "Cancel", [index]() {
+                queue_region_action([index]() { choose_rom(index); });
+            }, []() {});
+    });
+}
+
 void request_region(uint32_t region) {
     const auto requested_id = region == 2 ? u8"snowboardkids.n64.pal" : region == 1 ? u8"snowboardkids.n64.jp" : u8"snowboardkids.n64.us";
     for (size_t index = 0; index < games.size(); ++index) {
         if (games[index].game_id != requested_id) continue;
-        queue_region_action([index]() {
-            if (recomp::is_rom_valid(games[index].game_id)) {
-                select_game(index);
-                return;
-            }
-            recompui::open_choice_prompt("ROM Required",
-                "Add a Snowboard Kids " + region_name(index) + " ROM to select this region.",
-                "Select ROM", "Cancel", [index]() {
-                    queue_region_action([index]() { choose_rom(index); });
-                }, []() {});
-        });
+        select_or_request_region(index);
         return;
     }
 }
@@ -554,11 +558,16 @@ void on_launcher_update(recompui::LauncherMenu*) {
         startup_pending = false;
         // The first launcher update runs after runtime initialization and before
         // rendering. Hide its document here so no launcher frame is presented.
-        if (auto requested = sk1::take_restart_game()) {
+        if (auto requested = sk1::take_startup_game()) {
             for (size_t index = 0; index < games.size(); ++index) {
-                if (games[index].game_id == *requested && recomp::is_rom_valid(games[index].game_id)) {
-                    select_game(index);
-                    start_or_select_rom();
+                if (games[index].game_id == *requested) {
+                    initial_focus_pending = false;
+                    if (recomp::is_rom_valid(games[index].game_id)) {
+                        select_game(index);
+                        start_or_select_rom();
+                    } else {
+                        select_or_request_region(index);
+                    }
                     return;
                 }
             }

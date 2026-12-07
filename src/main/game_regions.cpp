@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdlib>
+#include <cstdio>
 #include <fstream>
 #include <string_view>
 #include <vector>
@@ -64,16 +65,40 @@ bool relaunch_game(const std::u8string& game_id) {
 }
 } // namespace
 
-void initialize_game_restart(int argc, char** argv) {
+bool initialize_game_startup(int argc, char** argv, std::span<const recomp::GameEntry> games) {
+    std::optional<std::u8string> requested_game;
     for (int index = 0; index < argc; ++index) {
         std::string_view argument{ argv[index] };
         if (argument.starts_with(resume_argument)) {
             auto id = argument.substr(resume_argument.size());
             restart_game = std::u8string(id.begin(), id.end());
+        } else if (argument == "--game") {
+            if (index + 1 == argc || std::string_view{argv[index + 1]}.starts_with("--")) {
+                std::fprintf(stderr, "--game requires a game ID: snowboardkids, snowboardkids.jp or snowboardkids.pal\n");
+                return false;
+            }
+            std::string_view id{argv[++index]};
+            bool found = false;
+            for (const auto& game : games) {
+                if (game.mod_game_id == id) {
+                    requested_game = game.game_id;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                std::fprintf(stderr, "Unknown game ID '%s'. Use snowboardkids, snowboardkids.jp or snowboardkids.pal.\n", argv[index]);
+                return false;
+            }
+        } else if (argument == "--game-mode" || argument.starts_with("--game-mode=")) {
+            std::fprintf(stderr, "--game-mode is not supported by this application.\n");
+            return false;
         } else {
             arguments.emplace_back(argument);
         }
     }
+    // Restart requests take precedence even if the original command line is preserved.
+    if (!restart_game) restart_game = std::move(requested_game);
 #ifdef _WIN32
     std::wstring path(32768, L'\0');
     auto length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
@@ -96,9 +121,10 @@ void initialize_game_restart(int argc, char** argv) {
     if (!arguments.empty())
         arguments[0] = executable.string();
 #endif
+    return true;
 }
 
-std::optional<std::u8string> take_restart_game() {
+std::optional<std::u8string> take_startup_game() {
     auto requested = std::move(restart_game);
     restart_game.reset();
     return requested;

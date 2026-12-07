@@ -783,7 +783,9 @@ bool get_sk1_n64_input(int controller_num, uint16_t* buttons_out, float* x_out, 
 #define REGISTER_FUNC(name) recomp::overlays::register_base_export(#name, name)
 
 int main(int argc, char** argv) {
-    sk1::initialize_game_restart(argc, argv);
+    if (!sk1::initialize_game_startup(argc, argv, supported_games)) {
+        return EXIT_FAILURE;
+    }
     recompui::programconfig::set_program_name(std::string{ zelda64::program_name });
     recompui::programconfig::set_program_id(std::u8string{ zelda64::program_id });
 #ifdef _WIN32
@@ -1018,8 +1020,6 @@ int main(int argc, char** argv) {
     recomp::mods::register_mod_container_type("rtz", std::vector{ texture_pack_content_type_id }, false);
 
     recomp::start({
-        .argc = argc,
-        .argv = argv,
         .project_version = project_version,
         .window_handle = {},
         .rsp_callbacks = rsp_callbacks,

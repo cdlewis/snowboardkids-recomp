@@ -11,6 +11,6 @@ namespace sk1 {
 recomp::RomValidationError import_rom(const std::filesystem::path& path, std::span<const recomp::GameEntry> games,
                                       std::u8string& game_id);
 bool start_game(const std::u8string& game_id);
-void initialize_game_restart(int argc, char** argv);
-std::optional<std::u8string> take_restart_game();
+bool initialize_game_startup(int argc, char** argv, std::span<const recomp::GameEntry> games);
+std::optional<std::u8string> take_startup_game();
 } // namespace sk1
