@@ -153,7 +153,9 @@ PreparedAssets prepare_assets(const recomp::GameEntry& game, bool use_cache = tr
         }
     }
     auto rom = read_bytes(recomp::get_config_path() / game.stored_filename(), 64 * 1024 * 1024);
-    auto bundle = sk1::ui_assets::extract(rom, game.game_id == u8"snowboardkids.n64.jp");
+    const auto region = game.game_id == u8"snowboardkids.n64.pal" ? sk1::ui_assets::Region::PAL :
+                        game.game_id == u8"snowboardkids.n64.jp" ? sk1::ui_assets::Region::Japan : sk1::ui_assets::Region::US;
+    auto bundle = sk1::ui_assets::extract(rom, region);
     if (bundle.images.size() != kImages.size() || bundle.fonts.size() != kFonts.size())
         throw std::runtime_error("Incomplete settings assets");
     PreparedAssets result;

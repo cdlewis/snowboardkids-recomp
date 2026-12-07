@@ -322,12 +322,12 @@ std::string canonical_stylesheet() {
     return css;
 }
 
-Bundle extract(std::span<const uint8_t> rom, bool japan) {
+Bundle extract(std::span<const uint8_t> rom, Region region) {
     if (rom.size() != 0x800000 || u32(rom, 0) != 0x80371240)
         bad("expected a normalized 8MiB ROM");
-    if (rom[0x3e] != (japan ? 'J' : 'E'))
+    if (rom[0x3e] != (region == Region::Japan ? 'J' : region == Region::PAL ? 'P' : 'E'))
         bad("ROM region does not match selected game");
-    const auto &offsets = japan ? native::jp : native::us;
+    const auto &offsets = region == Region::Japan ? native::jp : region == Region::PAL ? native::pal : native::us;
     Bank narrow(decode_bank(rom, offsets.narrow.start, offsets.narrow.end));
     Bank controls(decode_bank(rom, offsets.controls.start, offsets.controls.end));
     Bank course(decode_bank(rom, offsets.course.start, offsets.course.end));
@@ -432,7 +432,7 @@ Bundle extract(std::span<const uint8_t> rom, bool japan) {
     }
     out.provenance = {
         {"extractor_version", kExtractorVersion},
-        {"region", japan ? "jp" : "us"},
+        {"region", region == Region::Japan ? "jp" : region == Region::PAL ? "pal" : "us"},
         {"narrow_font",
          {{"rom_offset", offsets.narrow.start}, {"glyph_size", {8, 16}}, {"advance", 8}, {"line_height", 16}}},
         {"font_palettes", {{"normal", 0}, {"selected", 3}, {"blue", 7}}},

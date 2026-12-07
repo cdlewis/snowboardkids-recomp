@@ -4,8 +4,9 @@ This guide will help you build the project on your local machine. You will need 
 
 - A copy of the North American N64 release of Snowboard Kids as `snowboardkids.z64` in the repository root.
 - A copy of the Japanese N64 release of Snowboard Kids as `snowboardkids.jp.z64` in the repository root.
+- A copy of the European N64 release as `snowboardkids.pal.z64` in the repository root.
 
-Neither file is distributed with this repository.
+ROM files are not distributed with this repository.
 
 These steps cover: generating the symbol dumps, running the recompiler, and finally building the project.
 

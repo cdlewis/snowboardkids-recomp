@@ -175,6 +175,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 include(cmake/RecompiledRegion.cmake)
 add_recompiled_region(us)
 add_recompiled_region(jp)
+add_recompiled_region(pal)
 
 # Launcher and config-menu theming shared with snowboardkids2-recomp. Added
 # before the game target so its source, include and asset variables are
@@ -207,6 +208,8 @@ set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_overlays_jp.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_patches_jp.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/register_overlays_pal.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/register_patches_pal.cpp
 
     ${CMAKE_SOURCE_DIR}/src/game/config.cpp
     ${CMAKE_SOURCE_DIR}/src/game/quicksaving.cpp
@@ -416,9 +419,11 @@ target_include_directories(recompinput BEFORE PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/thirdparty
 )
 
-add_dependencies(SnowboardKidsRecompiled JpSymbols)
+add_dependencies(SnowboardKidsRecompiled JPSymbols PALSymbols)
 
 target_link_libraries(SnowboardKidsRecompiled PRIVATE
+    PatchesLibPAL
+    RecompiledFuncsPAL
     PatchesLibJP
     RecompiledFuncsJP
     PatchesLib

@@ -22,6 +22,8 @@ extern char** environ;
 namespace sk1 {
 void register_jp_overlays();
 void register_jp_patches();
+void register_pal_overlays();
+void register_pal_patches();
 
 namespace {
 std::optional<std::u8string> registered_game;
@@ -135,7 +137,7 @@ recomp::RomValidationError import_rom(const std::filesystem::path& path, std::sp
 }
 
 bool start_game(const std::u8string& game_id) {
-    if (game_id != u8"snowboardkids.n64.us" && game_id != u8"snowboardkids.n64.jp")
+    if (game_id != u8"snowboardkids.n64.us" && game_id != u8"snowboardkids.n64.jp" && game_id != u8"snowboardkids.n64.pal")
         return false;
     if (registered_game && *registered_game != game_id)
         return relaunch_game(game_id);
@@ -143,6 +145,9 @@ bool start_game(const std::u8string& game_id) {
         if (game_id == u8"snowboardkids.n64.jp") {
             register_jp_overlays();
             register_jp_patches();
+        } else if (game_id == u8"snowboardkids.n64.pal") {
+            register_pal_overlays();
+            register_pal_patches();
         } else {
             zelda64::register_overlays();
             zelda64::register_patches();

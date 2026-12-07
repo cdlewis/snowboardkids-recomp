@@ -47,14 +47,19 @@
 
 #include "mods/snowboardkids_mod_template.h"
 #include "mods/snowboardkids_mod_template_jp.h"
+#include "mods/snowboardkids_mod_template_pal.h"
 #include "mods/snowboardkids_no_rubber_banding.h"
 #include "mods/snowboardkids_no_rubber_banding_jp.h"
+#include "mods/snowboardkids_no_rubber_banding_pal.h"
 #include "mods/snowboardkids_nepo_kids.h"
 #include "mods/snowboardkids_nepo_kids_jp.h"
+#include "mods/snowboardkids_nepo_kids_pal.h"
 #include "mods/snowboardkids_quickstart.h"
 #include "mods/snowboardkids_quickstart_jp.h"
+#include "mods/snowboardkids_quickstart_pal.h"
 #include "mods/snowboardkids_freecam.h"
 #include "mods/snowboardkids_freecam_jp.h"
+#include "mods/snowboardkids_freecam_pal.h"
 #include "sk1_game_version.h"
 #include "sk1_launcher.h"
 #include "game_regions.h"
@@ -471,6 +476,14 @@ extern "C" void recomp_run_ui_callbacks(uint8_t* rdram, recomp_context* ctx);
 gpr get_entrypoint_address();
 extern "C" void jp_recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
 gpr jp_get_entrypoint_address();
+extern "C" void pal_recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
+gpr pal_get_entrypoint_address();
+
+static void initialize_pal_game(uint8_t* rdram, recomp_context*) {
+    // IPL3 reports PAL television timing to the game's audio/video initialization.
+    constexpr int32_t os_tv_type = static_cast<int32_t>(0x80000300u);
+    MEM_W(os_tv_type, 0) = 0;
+}
 
 // array of supported GameEntry objects
 std::vector<recomp::GameEntry> supported_games = {
@@ -498,6 +511,19 @@ std::vector<recomp::GameEntry> supported_games = {
         .has_compressed_code = false,
         .entrypoint_address = jp_get_entrypoint_address(),
         .entrypoint = jp_recomp_entrypoint,
+    },
+    {
+        .rom_hash = 0xf6f066cfd92356d1ULL,
+        .internal_name = "SNOWBOARD KIDS",
+        .display_name = "Snowboard Kids (Europe)",
+        .game_id = u8"snowboardkids.n64.pal",
+        .mod_game_id = "snowboardkids.pal",
+        .save_type = recomp::SaveType::Sram,
+        .is_enabled = true,
+        .has_compressed_code = false,
+        .entrypoint_address = pal_get_entrypoint_address(),
+        .entrypoint = pal_recomp_entrypoint,
+        .on_init_callback = initialize_pal_game,
     },
 };
 
@@ -890,6 +916,26 @@ int main(int argc, char** argv) {
     recomp::mods::register_embedded_mod(
         "snowboardkids_freecam_jp",
         { reinterpret_cast<const uint8_t*>(snowboardkids_freecam_jp), snowboardkids_freecam_jp_size });
+
+    recomp::mods::register_embedded_mod(
+        "snowboardkids_mod_template_pal",
+        { reinterpret_cast<const uint8_t*>(snowboardkids_mod_template_pal), snowboardkids_mod_template_pal_size });
+
+    recomp::mods::register_embedded_mod(
+        "snowboardkids_no_rubber_banding_pal",
+        { reinterpret_cast<const uint8_t*>(snowboardkids_no_rubber_banding_pal), snowboardkids_no_rubber_banding_pal_size });
+
+    recomp::mods::register_embedded_mod(
+        "snowboardkids_nepo_kids_pal",
+        { reinterpret_cast<const uint8_t*>(snowboardkids_nepo_kids_pal), snowboardkids_nepo_kids_pal_size });
+
+    recomp::mods::register_embedded_mod(
+        "snowboardkids_quickstart_pal",
+        { reinterpret_cast<const uint8_t*>(snowboardkids_quickstart_pal), snowboardkids_quickstart_pal_size });
+
+    recomp::mods::register_embedded_mod(
+        "snowboardkids_freecam_pal",
+        { reinterpret_cast<const uint8_t*>(snowboardkids_freecam_pal), snowboardkids_freecam_pal_size });
 
     REGISTER_FUNC(recomp_get_target_aspect_ratio);
     REGISTER_FUNC(recomp_get_target_hud_aspect_ratio);

@@ -1,0 +1,24 @@
+# Config file for the Snowboard Kids (Europe) Recompilation.
+[input]
+entrypoint = 0x80000400
+# Paths are relative to the location of this config file.
+symbols_file_path = "snowboardkids-recomp-syms/pal/dump.toml"
+rom_file_path = "snowboardkids.pal.z64"
+output_func_path = "RecompiledFuncsPAL"
+
+[patches]
+stubs = [
+]
+
+# Graphics microcode contains RSP instructions rather than CPU MIPS code.
+# (rspbootTextStart is already in N64Recomp's built-in ignore list, as are
+# osInvalDCache/osInvalICache, so they must not be repeated here.)
+ignored = [
+    "gspF3DLX_fifoTextStart",
+]
+
+# The decompilation names the game's entry function "main", which C reserves.
+# N64Recomp appends "_recomp" to anything listed here.
+renamed = [
+    "main",
+]

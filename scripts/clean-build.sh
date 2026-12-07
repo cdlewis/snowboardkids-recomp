@@ -45,6 +45,7 @@ require_file "$ROOT_DIR/N64Recomp"
 require_file "$ROOT_DIR/RSPRecomp"
 require_file "$ROOT_DIR/snowboardkids.z64"
 require_file "$ROOT_DIR/snowboardkids.jp.z64"
+require_file "$ROOT_DIR/snowboardkids.pal.z64"
 
 echo "==> Cleaning CMake build directory: $BUILD_PATH"
 rm -rf "$BUILD_PATH"
@@ -57,6 +58,7 @@ python3 "$ROOT_DIR/scripts/generate-code.py"
 echo "==> Cleaning patches"
 make -C "$ROOT_DIR/patches" clean
 make -C "$ROOT_DIR/patches" VERSION=jp clean
+make -C "$ROOT_DIR/patches" VERSION=pal clean
 rm -f "$ROOT_DIR/patches/patches.bin" "$ROOT_DIR/patches/patches.map"
 
 echo "==> Building patches"

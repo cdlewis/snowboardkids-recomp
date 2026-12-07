@@ -32,6 +32,7 @@ std::string canonical_stylesheet();
 // Input is the validated, normalized big-endian ROM. Decoding never starts the
 // game or modifies its global ROM buffer. Throws std::runtime_error on malformed
 // headers, references, palettes, dimensions or compressed streams.
-Bundle extract(std::span<const uint8_t> normalized_rom, bool japan);
+enum class Region { US, Japan, PAL };
+Bundle extract(std::span<const uint8_t> normalized_rom, Region region);
 
 } // namespace sk1::ui_assets

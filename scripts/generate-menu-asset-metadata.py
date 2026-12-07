@@ -30,14 +30,17 @@ def generate():
             'namespace sk1::ui_assets::native {',
             'struct Range { size_t start, end; };',
             'struct Layout { ' + ' '.join(f'Range {name};' for name in BANKS) + ' };']
-    for region in ('us', 'jp'):
+    for region in ('us', 'jp', 'pal'):
         layout = load_layout(region, DECOMP)
         if layout['schema_version'] != 1:
             raise ValueError('unsupported decomp asset-layout schema')
         assets = {row['name']: row for row in layout['segments']}
         if any(a['compression'] not in (None, 'huffman') for a in (assets[name] for name in BANKS.values())):
             raise ValueError('menu banks must use Huffman compression')
-        if any(assets[value]['type'] not in (('tilemap',) if key == 'background' else ('sprite_table',)) for key,value in BANKS.items()):
+        # PAL's matching layout retains these banks as raw binary segments. The
+        # asset decoder validates their sprite/tilemap headers and bounds.
+        if any(assets[value]['type'] not in ((('tilemap',) if key == 'background' else ('sprite_table',)) +
+                   (('bin',) if region == 'pal' else ())) for key,value in BANKS.items()):
             raise ValueError('menu bank format changed')
         ranges = ', '.join(f'{{0x{assets[value]["rom_start"]:x}, 0x{assets[value]["rom_end"]:x}}}' for value in BANKS.values())
         text.append(f'inline constexpr Layout {region}{{{ranges}}};')
@@ -76,7 +79,7 @@ def main():
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text() != expected:
             raise SystemExit('Menu metadata is stale; run scripts/generate-menu-asset-metadata.py')
-        print('Menu metadata matches decomp US/JP layouts and charmap')
+        print('Menu metadata matches decomp US/JP/PAL layouts and charmap')
     else:
         OUTPUT.parent.mkdir(exist_ok=True)
         OUTPUT.write_text(expected)

@@ -3,7 +3,7 @@
 # It needs:
 #
 #   - a private repo `cdlewis/snowboardkids-private` (read via PRIVATE_REPO_ACCESS)
-#     containing `snowboardkids.z64.gpg` and `snowboardkids.jp.z64.gpg`
+#     containing `snowboardkids.z64.gpg`, `snowboardkids.jp.z64.gpg`, and `snowboardkids.pal.z64.gpg`
 #   - BASEROM_KEY, the passphrase for it
 #
 # The symbol dumps come from the snowboardkids-recomp-syms submodule, so the
@@ -146,12 +146,13 @@ jobs:
         run: |
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.z64 snowboardkids.z64.gpg
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.jp.z64 snowboardkids.jp.z64.gpg
+          gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.pal.z64 snowboardkids.pal.z64.gpg
         env:
           BASEROM_KEY: ${{ secrets.BASEROM_KEY }}
         working-directory: baserom
 
       - name: Prepare Build
-        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 ./
+        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 baserom/snowboardkids.pal.z64 ./
 
       - name: Build N64Recomp and RSPRecomp
         run: |
@@ -247,12 +248,13 @@ jobs:
         run: |
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.z64 snowboardkids.z64.gpg
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.jp.z64 snowboardkids.jp.z64.gpg
+          gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.pal.z64 snowboardkids.pal.z64.gpg
         env:
           BASEROM_KEY: ${{ secrets.BASEROM_KEY }}
         working-directory: baserom
 
       - name: Prepare Build
-        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 ./
+        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 baserom/snowboardkids.pal.z64 ./
 
       - name: Prepare Flatpak
         run: |
@@ -266,6 +268,7 @@ jobs:
           git config --global protocol.file.allow always
           make -C patches CC=clang LD=ld.lld
           make -C patches VERSION=jp CC=clang LD=ld.lld
+          make -C patches VERSION=pal CC=clang LD=ld.lld
           flatpak-builder --user --force-clean --install-deps-from=flathub --repo=repo --ccache builddir ./flatpak/${{ env.FLATPAK_ID }}.json
           flatpak build-bundle repo ./${{ env.FLATPAK_ID }}.flatpak ${{ env.FLATPAK_ID }} --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
 
@@ -332,12 +335,13 @@ jobs:
         run: |
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.z64 snowboardkids.z64.gpg
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.jp.z64 snowboardkids.jp.z64.gpg
+          gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.pal.z64 snowboardkids.pal.z64.gpg
         env:
           BASEROM_KEY: ${{ secrets.BASEROM_KEY }}
         working-directory: baserom
 
       - name: Prepare Build
-        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 ./
+        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 baserom/snowboardkids.pal.z64 ./
 
       - name: Build N64Recomp and RSPRecomp
         run: |
@@ -445,6 +449,9 @@ jobs:
           gpg --quiet --batch --yes --decrypt --passphrase "$env:BASEROM_KEY" --output snowboardkids.z64 snowboardkids.z64.gpg
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gpg --quiet --batch --yes --decrypt --passphrase "$env:BASEROM_KEY" --output snowboardkids.jp.z64 snowboardkids.jp.z64.gpg
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gpg --quiet --batch --yes --decrypt --passphrase "$env:BASEROM_KEY" --output snowboardkids.pal.z64 snowboardkids.pal.z64.gpg
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
           BASEROM_KEY: ${{ secrets.BASEROM_KEY }}
         working-directory: baserom
@@ -453,6 +460,7 @@ jobs:
         run: |
           Copy-Item -Path ".\baserom\snowboardkids.z64" -Destination ".\snowboardkids.z64"
           Copy-Item -Path ".\baserom\snowboardkids.jp.z64" -Destination ".\snowboardkids.jp.z64"
+          Copy-Item -Path ".\baserom\snowboardkids.pal.z64" -Destination ".\snowboardkids.pal.z64"
 
       - name: Build N64Recomp and RSPRecomp
         run: |
@@ -591,12 +599,13 @@ jobs:
         run: |
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.z64 snowboardkids.z64.gpg
           gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.jp.z64 snowboardkids.jp.z64.gpg
+          gpg --quiet --batch --yes --decrypt --passphrase "$BASEROM_KEY" --output snowboardkids.pal.z64 snowboardkids.pal.z64.gpg
         env:
           BASEROM_KEY: ${{ secrets.BASEROM_KEY }}
         working-directory: baserom
 
       - name: Prepare Build
-        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 ./
+        run: cp baserom/snowboardkids.z64 baserom/snowboardkids.jp.z64 baserom/snowboardkids.pal.z64 ./
 
       - name: Build N64Recomp and RSPRecomp
         run: |

@@ -13,6 +13,8 @@ RecompiledFuncs/
 RecompiledPatches/
 RecompiledFuncsJP/
 RecompiledPatchesJP/
+RecompiledFuncsPAL/
+RecompiledPatchesPAL/
 rsp/aspMain.cpp
 
 # Mac / Linux build output

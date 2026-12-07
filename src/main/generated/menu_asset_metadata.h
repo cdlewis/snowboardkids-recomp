@@ -9,6 +9,7 @@ struct Range { size_t start, end; };
 struct Layout { Range narrow; Range controls; Range course; Range background; Range main; Range ascii; };
 inline constexpr Layout us{{0x598a70, 0x59aaa0}, {0x59aaa0, 0x59dfe0}, {0x5a1ed0, 0x5c5320}, {0x59dfe0, 0x59e7f0}, {0x60f1a0, 0x60f990}, {0x2427d0, 0x243270}};
 inline constexpr Layout jp{{0x58d060, 0x58f090}, {0x58f090, 0x592890}, {0x596920, 0x5ba090}, {0x592890, 0x593240}, {0x603dd0, 0x604650}, {0x242530, 0x243040}};
+inline constexpr Layout pal{{0x59b3c0, 0x59d3f0}, {0x59d3f0, 0x5a0930}, {0x5a4820, 0x5c7c70}, {0x5a0930, 0x5a1140}, {0x611c50, 0x612440}, {0x242c10, 0x2436b0}};
 struct Glyph { uint32_t codepoint; unsigned index; };
 inline constexpr std::array<Glyph, 48> glyphs{{{48, 0}, {49, 1}, {50, 2}, {51, 3}, {52, 4}, {53, 5}, {54, 6}, {55, 7}, {56, 8}, {57, 9}, {65, 10}, {66, 11}, {67, 12}, {68, 13}, {69, 14}, {70, 15}, {71, 16}, {72, 17}, {73, 18}, {74, 19}, {75, 20}, {76, 21}, {77, 22}, {78, 23}, {79, 24}, {80, 25}, {81, 26}, {82, 27}, {83, 28}, {84, 29}, {85, 30}, {86, 31}, {87, 32}, {88, 33}, {89, 34}, {90, 35}, {33, 36}, {34, 37}, {39, 39}, {43, 41}, {44, 42}, {45, 43}, {46, 44}, {47, 45}, {58, 46}, {61, 47}, {63, 48}, {64, 49}}};
 inline constexpr unsigned MENU_ASCII_FONT_ATLAS = 0;

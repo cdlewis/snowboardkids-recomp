@@ -15,7 +15,7 @@ function(add_recompiled_region region)
     set(output_dir "${CMAKE_SOURCE_DIR}/RecompiledPatches${suffix}")
     file(GLOB func_sources CONFIGURE_DEPENDS "${func_dir}/*.c" "${func_dir}/*.cpp")
     if(NOT func_sources)
-        message(FATAL_ERROR "Generate both regions first: python3 scripts/generate-code.py")
+        message(FATAL_ERROR "Generate all regions first: python3 scripts/generate-code.py")
     endif()
 
     add_custom_target(PatchesBin${suffix}
@@ -62,17 +62,17 @@ function(add_recompiled_region region)
         endif()
     endforeach()
 
-    # JP native names need a prefix to coexist with US names in the same executable.
-    if(region STREQUAL "jp")
-        set(symbol_header "${CMAKE_CURRENT_BINARY_DIR}/generated/jp_symbols.h")
+    # Regional native names need prefixes to coexist in the same executable.
+    if(NOT region STREQUAL "us")
+        set(symbol_header "${CMAKE_CURRENT_BINARY_DIR}/generated/${region}_symbols.h")
         add_custom_command(OUTPUT "${symbol_header}"
             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/namespace-region.py"
-                --output "${symbol_header}" "${func_dir}" "${output_dir}"
+                --prefix "${region}" --output "${symbol_header}" "${func_dir}" "${output_dir}"
             DEPENDS ${func_sources} "${output_dir}/patches.c" "${CMAKE_SOURCE_DIR}/scripts/namespace-region.py"
             VERBATIM)
-        add_custom_target(JpSymbols DEPENDS "${symbol_header}")
+        add_custom_target(${suffix}Symbols DEPENDS "${symbol_header}")
         foreach(target RecompiledFuncs${suffix} PatchesLib${suffix})
-            add_dependencies(${target} JpSymbols)
+            add_dependencies(${target} ${suffix}Symbols)
             if(MSVC)
                 target_compile_options(${target} PRIVATE "/FI${symbol_header}")
             else()

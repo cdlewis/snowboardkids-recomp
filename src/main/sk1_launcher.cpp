@@ -204,7 +204,7 @@ constexpr const char* region_setting_id = "game_region";
 void sync_region_setting() {
     auto& config = recompui::config::get_general_config();
     syncing_region_setting = true;
-    config.update_option_value(region_setting_id, uint32_t(game_id == u8"snowboardkids.n64.jp"));
+    config.update_option_value(region_setting_id, uint32_t(game_id == u8"snowboardkids.n64.pal" ? 2 : game_id == u8"snowboardkids.n64.jp" ? 1 : 0));
     syncing_region_setting = false;
 }
 
@@ -376,7 +376,7 @@ void choose_rom(std::optional<size_t> requested_region = std::nullopt) {
                     break;
                 case recomp::RomValidationError::IncorrectVersion:
                     message = "This ROM is the correct game, but the wrong version. "
-                              "This project supports the original USA and Japan N64 releases.";
+                              "This project supports the original USA, Japan and Europe N64 releases.";
                     break;
                 case recomp::RomValidationError::OtherError:
                     message = "An unknown error has occurred.";
@@ -386,7 +386,8 @@ void choose_rom(std::optional<size_t> requested_region = std::nullopt) {
                 if (rom_error == recomp::RomValidationError::IncorrectRom ||
                     rom_error == recomp::RomValidationError::IncorrectVersion) {
                     message = "Select the original Snowboard Kids " +
-                        std::string(games[*requested_region].game_id == u8"snowboardkids.n64.jp" ?
+                        std::string(games[*requested_region].game_id == u8"snowboardkids.n64.pal" ? "PAL (Europe)" :
+                                games[*requested_region].game_id == u8"snowboardkids.n64.jp" ?
                             "NTSC-J (Japan)" : "NTSC-U (USA)") + " ROM.";
                 }
                 recompui::open_info_prompt("ROM Not Added", message, "OK", []() {});
@@ -398,11 +399,11 @@ void choose_rom(std::optional<size_t> requested_region = std::nullopt) {
 }
 
 std::string region_name(size_t index) {
-    return games[index].game_id == u8"snowboardkids.n64.jp" ? "NTSC-J" : "NTSC-U";
+    return games[index].game_id == u8"snowboardkids.n64.pal" ? "PAL" : games[index].game_id == u8"snowboardkids.n64.jp" ? "NTSC-J" : "NTSC-U";
 }
 
 void request_region(uint32_t region) {
-    const auto requested_id = region == 1 ? u8"snowboardkids.n64.jp" : u8"snowboardkids.n64.us";
+    const auto requested_id = region == 2 ? u8"snowboardkids.n64.pal" : region == 1 ? u8"snowboardkids.n64.jp" : u8"snowboardkids.n64.us";
     for (size_t index = 0; index < games.size(); ++index) {
         if (games[index].game_id != requested_id) continue;
         queue_region_action([index]() {
@@ -580,7 +581,7 @@ namespace sk1::launcher {
 void add_region_setting(recomp::config::Config& config) {
     config.add_enum_option(region_setting_id, "Game Region",
         "Selects which version starts when you launch the game. Changes apply to your next game launch.",
-        {{0, "NTSC-U"}, {1, "NTSC-J"}}, 0);
+        {{0, "NTSC-U"}, {1, "NTSC-J"}, {2, "PAL"}}, 0);
     // Put the application-owned choice first, before registering index-based callbacks.
     auto& schema = const_cast<recomp::config::ConfigSchema&>(config.get_config_schema());
     std::rotate(schema.options.begin(), schema.options.end() - 1, schema.options.end());

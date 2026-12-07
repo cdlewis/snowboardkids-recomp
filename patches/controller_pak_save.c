@@ -36,6 +36,8 @@ s32 recomp_save_write(u32 offset, const void* src, u32 size);
 #define PAK_PAGE_SIZE 256
 #if defined(VERSION_JP)
 #define SAVE_GAME_CODE 0x4E534B4A
+#elif defined(VERSION_PAL)
+#define SAVE_GAME_CODE 0x4E534B50
 #else
 #define SAVE_GAME_CODE 0x4E534B45
 #endif
