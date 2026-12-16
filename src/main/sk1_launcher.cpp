@@ -37,7 +37,6 @@ class Sk1LauncherOption;
 Sk1LauncherOption* start_option = nullptr;
 Sk1LauncherOption* controls_option = nullptr;
 Sk1LauncherOption* settings_option = nullptr;
-Sk1LauncherOption* mods_option = nullptr;
 Sk1LauncherOption* retry_settings_option = nullptr;
 
 class Sk1LauncherOption : public recompui::Element {
@@ -239,7 +238,7 @@ protected:
 };
 
 void update_settings_options() {
-    for (auto* option : {controls_option,settings_option,mods_option})
+    for (auto* option : {controls_option, settings_option})
         if (option) option->set_enabled(settings_ready);
     if (retry_settings_option)
         retry_settings_option->set_display(rom_valid && !settings_ready ? recompui::Display::Flex : recompui::Display::None);
@@ -442,7 +441,7 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     using namespace recompui;
 
     start_option = nullptr;
-    controls_option = settings_option = mods_option = retry_settings_option = nullptr;
+    controls_option = settings_option = retry_settings_option = nullptr;
     // Stored ROMs have been validated by the runtime by the time the launcher opens.
     std::ifstream preference{recomp::get_config_path() / "game_region.txt"};
     std::string saved_id;
@@ -541,8 +540,6 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
         menu_container, "Controls", []() { open_config_tab(recompui::config::controls::id); }, false);
     settings_option = context.create_element<Sk1LauncherOption>(
         menu_container, "Settings", []() { open_config_tab(recompui::config::general::id); }, false);
-    mods_option = context.create_element<Sk1LauncherOption>(
-        menu_container, "Mods", []() { open_config_tab(recompui::config::mods::id); }, false);
     retry_settings_option = context.create_element<Sk1LauncherOption>(menu_container,"Retry settings",[]() {
         prepare_selected_settings();
         if (!settings_ready) recompui::message_box("Settings could not be prepared. Try selecting your ROM again.");
