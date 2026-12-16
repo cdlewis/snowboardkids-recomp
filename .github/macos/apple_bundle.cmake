@@ -51,6 +51,10 @@ add_custom_command(
 
 add_custom_target(prepare_macos_icon ALL DEPENDS ${MACOS_ICON_ASSETS_CAR} ${MACOS_ICON_ICNS_FILE} ${MACOS_ICON_INFO_PLIST})
 add_dependencies(SnowboardKidsRecompiled prepare_macos_icon)
+# Refresh the bundle's post-build resources when only the icon changes.
+set_property(TARGET SnowboardKidsRecompiled APPEND PROPERTY LINK_DEPENDS
+    "${MACOS_ICON_ASSETS_CAR}" "${MACOS_ICON_ICNS_FILE}"
+)
 
 # Configure Info.plist
 configure_file(${CMAKE_SOURCE_DIR}/.github/macos/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
